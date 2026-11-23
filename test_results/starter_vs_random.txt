@@ -1,0 +1,6 @@
+Rules: allow_moves=True  win_length=4  max_plies=100
+Pairs: 5 (10 games)   configs: seeds 884017..884021
+student_agent : W   3  D   1  L   6  ->  35.0 %   as P1: 2/5   as P2: 1/5
+random_agent  : W   6  D   1  L   3  ->  65.0 %   as P1: 4/5   as P2: 2/5
+step time  student_agent: max 0.00 s  mean 0.00 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+step time  random_agent : max 0.00 s  mean 0.00 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0

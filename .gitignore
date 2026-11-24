@@ -15,6 +15,7 @@
 !/simulator.py
 !/ui.py
 !/validate_submission.py
+!/evaluate_agent.py
 !/allowed_imports.py
 
 !/agents/

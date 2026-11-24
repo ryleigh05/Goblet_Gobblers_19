@@ -18,6 +18,7 @@ class StudentAgent(Agent):
     TIME_MARGIN = 0.25
     WIN_SCORE = 1000
     LINE_WEIGHTS = (0, 1, 4, 12, 12)
+    REVEAL_WEIGHTS = (0.0, 0.0, 0.1, 0.5, 2.0)  # Exposed pieces in an otherwise unblocked line.
 
     def __init__(self):
         """Set up your agent. This runs once per game, before the first move, and must finish
@@ -100,10 +101,11 @@ class StudentAgent(Agent):
         return best
 
     def _evaluate(self, board, reserves, perspective):
-        """Score nonterminal lines from the perspective of the root player."""
-        owners, _ = top_view(board)
+        """Score visible lines and the strongest opposing threat under each top piece."""
+        owners, sizes = top_view(board)
         opponent = 3 - perspective
         score = 0
+        reveal_threats = {}
         for line in LINES[WIN_LENGTH]:
             cells = [int(owners[row, col]) for row, col in line]
             if OBSTACLE in cells:
@@ -114,6 +116,29 @@ class StudentAgent(Agent):
                 score += self.LINE_WEIGHTS[own_count]
             elif not own_count:
                 score -= self.LINE_WEIGHTS[opponent_count]
+
+            if not ALLOW_MOVES:
+                continue
+            # Lifting the only opposing top piece must leave this line with
+            # revealed-player pieces and empty cells only.
+            for revealed, count, blockers in ((perspective, own_count, opponent_count),
+                                               (opponent, opponent_count, own_count)):
+                if blockers != 1 or count < 1:
+                    continue
+                index = cells.index(3 - revealed)
+                row, col = line[index]
+                for size in range(int(sizes[row, col]) - 1, -1, -1):
+                    underneath = int(board[row, col, size])
+                    if underneath == EMPTY:
+                        continue
+                    # Only the immediately exposed piece counts; never lift
+                    # multiple pieces or look through another occupied layer.
+                    if underneath == revealed:
+                        weight = self.REVEAL_WEIGHTS[count + 1]
+                        reveal_threats[row, col] = max(reveal_threats.get((row, col), 0.0), weight)
+                    break
+        for (row, col), weight in reveal_threats.items():
+            score += -weight if owners[row, col] == perspective else weight
         return score
 
     def _terminal_score(self, board, reserves, to_move, ply, perspective):

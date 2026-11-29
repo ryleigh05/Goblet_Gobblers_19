@@ -1,8 +1,9 @@
 import time
 
 from agents.agent import Agent
-from constants import MAX_PLIES, OBSTACLE, STEP_TIME_LIMIT, WIN_LENGTH
-from helpers import LINES, check_endgame, copy_state, execute_move, get_valid_moves, top_view
+from constants import (ALLOW_MOVES, BOARD_SIZE, EMPTY, MAX_PLIES, NUM_SIZES,
+                       OBSTACLE, STEP_TIME_LIMIT, WIN_LENGTH)
+from helpers import LINES, copy_state, execute_move, get_valid_moves, has_line, top_view
 from store import register_agent
 
 
@@ -16,6 +17,8 @@ class StudentAgent(Agent):
     MAX_DEPTH = MAX_PLIES
     WIN_SCORE = 1000
     LINE_WEIGHTS = (0, 1, 4, 12, 12)
+    REVEAL_WEIGHTS = (0.0, 0.0, 0.1, 0.5, 2.0)
+    ORDER_MIN_DEPTH = 2
 
     def __init__(self):
         super().__init__()
@@ -29,7 +32,7 @@ class StudentAgent(Agent):
         # Tournament turns alternate without passes.
         ply = 2 * self.turns_played + player - 1
         self.turns_played += 1
-        self.stats = {"completed_depth": 0, "nodes": 0, "cutoffs": 0,
+        self.stats = {"completed_depth": 0, "nodes": 0, "cutoffs": 0, "ordered_nodes": 0,
                       "score": None, "elapsed": 0.0}
 
         moves = get_valid_moves(board, reserves, player)
@@ -56,16 +59,11 @@ class StudentAgent(Agent):
     def _search_root(self, board, reserves, player, opponent, ply, depth,
                      moves, preferred_move, deadline):
         self._check_time(deadline)
-        ordered_moves = moves
-        if preferred_move is not None:
-            ordered_moves = [preferred_move] + [m for m in moves if m != preferred_move]
-
-        best_move = ordered_moves[0]
+        best_move = moves[0]
         best_score = float("-inf")
-        for move in ordered_moves:
-            self._check_time(deadline)
-            child_board, child_reserves = copy_state(board, reserves)
-            execute_move(child_board, child_reserves, player, move)
+        for move, child_board, child_reserves in self._children(
+            board, reserves, player, ply, player, depth, moves, preferred_move, deadline
+        ):
             score = self._search(
                 child_board, child_reserves, opponent, ply + 1, player,
                 depth - 1, best_score, float("inf"), deadline,
@@ -96,10 +94,9 @@ class StudentAgent(Agent):
 
         maximizing = to_move == perspective
         best = float("-inf") if maximizing else float("inf")
-        for move in moves:
-            self._check_time(deadline)
-            child_board, child_reserves = copy_state(board, reserves)
-            execute_move(child_board, child_reserves, to_move, move)
+        for move, child_board, child_reserves in self._children(
+            board, reserves, to_move, ply, perspective, depth, moves, None, deadline
+        ):
             score = self._search(
                 child_board, child_reserves, next_player, ply + 1, perspective,
                 depth - 1, alpha, beta, deadline,
@@ -115,18 +112,74 @@ class StudentAgent(Agent):
                 break
         return best
 
+    def _children(self, board, reserves, to_move, ply, perspective, depth,
+                  moves, preferred_move, deadline):
+        if depth < self.ORDER_MIN_DEPTH and preferred_move is None:
+            for move in moves:
+                self._check_time(deadline)
+                child_board, child_reserves = copy_state(board, reserves)
+                execute_move(child_board, child_reserves, to_move, move)
+                yield move, child_board, child_reserves
+            return
+
+        self.stats["ordered_nodes"] = self.stats.get("ordered_nodes", 0) + 1
+        candidates = []
+        sign = 1 if to_move == perspective else -1
+        for move in moves:
+            self._check_time(deadline)
+            child_board, child_reserves = copy_state(board, reserves)
+            execute_move(child_board, child_reserves, to_move, move)
+            score = self._terminal_score(child_board, child_reserves, 3 - to_move,
+                                         ply + 1, perspective)
+            if score is None:
+                score = self._evaluate(child_board, child_reserves, perspective)
+            candidates.append((move == preferred_move, sign * score,
+                               move, child_board, child_reserves))
+        candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        for _, _, move, child_board, child_reserves in candidates:
+            yield move, child_board, child_reserves
+
     def _terminal_score(self, board, reserves, to_move, ply, perspective):
-        is_over, winner, _ = check_endgame(board, reserves, to_move, ply)
-        if not is_over:
-            return None
-        if winner == 0:
+        owners, sizes = top_view(board)
+        last_mover = 3 - to_move
+        # The last mover's opponent has priority when both players have a line.
+        if has_line(owners, to_move):
+            winner = to_move
+        elif has_line(owners, last_mover):
+            winner = last_mover
+        elif ply >= MAX_PLIES:
             return 0
+        elif self._has_move(reserves, to_move, owners, sizes):
+            return None
+        elif ALLOW_MOVES:
+            winner = last_mover
+        elif not self._has_move(reserves, last_mover, owners, sizes):
+            return 0
+        else:
+            return None
         return self.WIN_SCORE if winner == perspective else -self.WIN_SCORE
 
+    def _has_move(self, reserves, player, owners, sizes):
+        largest = -1
+        for size in range(NUM_SIZES - 1, -1, -1):
+            if reserves[player, size] > 0:
+                largest = size
+                break
+        own, top_sizes = owners.tolist(), sizes.tolist()
+        if ALLOW_MOVES:
+            for row in range(BOARD_SIZE):
+                for col in range(BOARD_SIZE):
+                    if own[row][col] == player:
+                        largest = max(largest, top_sizes[row][col])
+        # A source cannot be its own destination because their sizes are equal.
+        return any(own[row][col] != OBSTACLE and top_sizes[row][col] < largest
+                   for row in range(BOARD_SIZE) for col in range(BOARD_SIZE))
+
     def _evaluate(self, board, reserves, perspective):
-        owners, _ = top_view(board)
+        owners, sizes = top_view(board)
         opponent = 3 - perspective
         score = 0
+        reveal_threats = {}
         for line in LINES[WIN_LENGTH]:
             cells = [int(owners[row, col]) for row, col in line]
             if OBSTACLE in cells:
@@ -137,6 +190,29 @@ class StudentAgent(Agent):
                 score += self.LINE_WEIGHTS[own_count]
             elif not own_count:
                 score -= self.LINE_WEIGHTS[opponent_count]
+
+            if not ALLOW_MOVES:
+                continue
+            # Lifting the only opposing top piece must leave this line with
+            # revealed-player pieces and empty cells only.
+            for revealed, count, blockers in ((perspective, own_count, opponent_count),
+                                               (opponent, opponent_count, own_count)):
+                if blockers != 1 or count < 1:
+                    continue
+                index = cells.index(3 - revealed)
+                row, col = line[index]
+                for size in range(int(sizes[row, col]) - 1, -1, -1):
+                    underneath = int(board[row, col, size])
+                    if underneath == EMPTY:
+                        continue
+                    # Only the immediately exposed piece counts; never lift
+                    # multiple pieces or look through another occupied layer.
+                    if underneath == revealed:
+                        weight = self.REVEAL_WEIGHTS[count + 1]
+                        reveal_threats[row, col] = max(reveal_threats.get((row, col), 0.0), weight)
+                    break
+        for (row, col), weight in reveal_threats.items():
+            score += -weight if owners[row, col] == perspective else weight
         return score
 
     def _check_time(self, deadline):

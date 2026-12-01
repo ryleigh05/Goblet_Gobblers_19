@@ -1,0 +1,6 @@
+Rules: allow_moves=True  win_length=4  max_plies=100
+Pairs: 10 (20 games)   configs: seeds 669305..669314
+../Goblet_Gobblers_19/test_candidates/alpha_beta_combined.py : W   6  D  14  L   0  ->  65.0 %   as P1: 5/10   as P2: 1/10
+agents/alphabeta_agent.py                                    : W   0  D  14  L   6  ->  35.0 %   as P1: 0/10   as P2: 0/10
+step time  ../Goblet_Gobblers_19/test_candidates/alpha_beta_combined.py: max 1.75 s  mean 1.67 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+step time  agents/alphabeta_agent.py                                   : max 0.00 s  mean 0.00 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0

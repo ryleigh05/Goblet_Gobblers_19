@@ -29,5 +29,8 @@
 !/agents/student_agent.py
 !/agents/student_agent(alphabeta_tt).py
 !/agents/bitboard_threatReview.py
+!/agents/student_agent(alpha-beta).py
+!/agents/student_agent(MCTS).py
+!/agents/student_agent(bitboard).py
 
 !/game_rules.txt

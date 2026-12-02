@@ -4,6 +4,7 @@
 /*
 !/.gitignore
 !/README.md
+!/README_TT.md
 !/requirements.txt
 !/authors.yaml
 
@@ -26,6 +27,8 @@
 !/agents/greedy_agent.py
 !/agents/human_agent.py
 !/agents/student_agent.py
+!/agents/student_agent(alphabeta_tt).py
+!/agents/bitboard_threatReview.py
 !/agents/student_agent(alpha-beta).py
 !/agents/student_agent(MCTS).py
 !/agents/student_agent(bitboard).py

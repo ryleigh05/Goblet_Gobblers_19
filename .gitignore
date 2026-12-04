@@ -32,5 +32,6 @@
 !/agents/student_agent(alpha-beta).py
 !/agents/student_agent(MCTS).py
 !/agents/student_agent(bitboard).py
+!/agents/tactical_leaf.py
 
 !/game_rules.txt

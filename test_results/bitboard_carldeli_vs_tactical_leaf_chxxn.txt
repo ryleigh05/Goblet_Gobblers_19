@@ -1,0 +1,6 @@
+Rules: allow_moves=True  win_length=4  max_plies=100
+Pairs: 2 (4 games)   configs: seeds 669305..669306
+../Goblet_Gobblers_19/test_candidates/bitboard_carldeli.py   : W   0  D   4  L   0  ->  50.0 %   as P1: 0/2   as P2: 0/2
+../Goblet_Gobblers_19/test_candidates/tactical_leaf_chxxn.py : W   0  D   4  L   0  ->  50.0 %   as P1: 0/2   as P2: 0/2
+step time  ../Goblet_Gobblers_19/test_candidates/bitboard_carldeli.py  : max 1.75 s  mean 1.67 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+step time  ../Goblet_Gobblers_19/test_candidates/tactical_leaf_chxxn.py: max 1.75 s  mean 1.65 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0

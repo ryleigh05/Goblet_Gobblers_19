@@ -1,0 +1,6 @@
+Rules: allow_moves=True  win_length=4  max_plies=100
+Pairs: 10 (20 games)   configs: seeds 669305..669314
+../Goblet_Gobblers_19/test_candidates/tactical_leaf_chxxn.py : W  11  D   9  L   0  ->  77.5 %   as P1: 7/10   as P2: 4/10
+agents/alphabeta_agent.py                                    : W   0  D   9  L  11  ->  22.5 %   as P1: 0/10   as P2: 0/10
+step time  ../Goblet_Gobblers_19/test_candidates/tactical_leaf_chxxn.py: max 1.75 s  mean 1.64 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0
+step time  agents/alphabeta_agent.py                                   : max 0.00 s  mean 0.00 s  soft-timeouts 0  illegal 0  exceptions 0  forfeits 0

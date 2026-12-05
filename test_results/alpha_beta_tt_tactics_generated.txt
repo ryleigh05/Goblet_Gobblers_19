@@ -1,0 +1,31 @@
+PASS: ply cap & winning line on final move
+Blue chose: Move(src=None, dest=(0, 3), size=0)
+test_win PASS
+Blue chose: Move(src=None, dest=(0, 0), size=2)
+test_defense PASS
+Blue chose: Move(src=None, dest=(1, 3), size=0)
+test_uncovering PASS
+Brown chose: Move(src=None, dest=(0, 3), size=0)
+test_brown_win PASS
+test_both_lines PASS
+Legality PASS: seed 884017, seat 1, 5 moves
+  Obstacle: (1, 1), removed size: 1
+  Missed wins: 0/1
+  Missed defenses: 0/0
+ Losses from uncovering: 0
+Legality PASS: seed 884017, seat 2, 6 moves
+  Obstacle: (1, 1), removed size: 1
+  Missed wins: 0/1
+  Missed defenses: 0/0
+ Losses from uncovering: 0
+Legality PASS: seed 669305, seat 1, 6 moves
+  Obstacle: (0, 3), removed size: 0
+  Missed wins: 0/0
+  Missed defenses: 0/0
+ Losses from uncovering: 0
+Legality PASS: seed 669305, seat 2, 6 moves
+  Obstacle: (0, 3), removed size: 0
+  Missed wins: 0/1
+  Missed defenses: 0/0
+ Losses from uncovering: 0
+Overall: PASS
